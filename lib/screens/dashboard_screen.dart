@@ -14,6 +14,8 @@ import '../widgets/status_icons.dart';
 import '../widgets/ui_helpers.dart';
 import 'entry_dialogs.dart';
 import 'project_details_screen.dart';
+import '../services/excel_export.dart';
+import '../widgets/excel_button.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -219,6 +221,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
             onPressed: _printing ? null : () => _print(state, user.fullName),
             icon: const Icon(Icons.print_outlined),
             label: const Text('پرینت / خروجی چاپی'),
+          ),
+          ExcelButton(
+            fileName: 'گزارش پروژه‌ها',
+            build: () => ExcelExport.dashboard(state.summaries,
+                budgetPercentage: state.budgetPercentage, printedBy: user.fullName),
           ),
         ],
         // One budget percentage for all projects; admins and managers can change it.

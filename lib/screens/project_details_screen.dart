@@ -19,6 +19,8 @@ import '../services/report_service.dart';
 import '../core/date_range.dart';
 import '../widgets/date_range_filter.dart';
 import '../core/sorting.dart';
+import '../services/excel_export.dart';
+import '../widgets/excel_button.dart';
 
 class ProjectDetailsScreen extends StatefulWidget {
   const ProjectDetailsScreen({super.key, required this.projectName});
@@ -254,7 +256,7 @@ class _ProjectDetailsScreenState extends State<ProjectDetailsScreen> {
 
   /// Prints/exports this project: summary + the expenses and incomes currently
   /// shown (search / approval filters applied).
-  Future<void> _print(ProjectSummary s, AppUser user) async {
+  String get _filterNote {
     final notes = <String>[
       if (_approval != ApprovalFilter.all)
         'وضعیت تایید: ${_approval == ApprovalFilter.approved ? 'تاییدشده' : 'تاییدنشده'}',
@@ -262,11 +264,15 @@ class _ProjectDetailsScreenState extends State<ProjectDetailsScreen> {
       if (_range.isActive) _range.describe(),
       if (_incomeSearch.text.trim().isNotEmpty) 'جستجوی درآمد: «${_incomeSearch.text.trim()}»',
     ];
+    return notes.isEmpty ? '' : 'فیلتر: ${notes.join('؛ ')}';
+  }
+
+  Future<void> _print(ProjectSummary s, AppUser user) async {
     try {
       await ReportService.printProject(s,
           expenses: _shownExpenses,
           incomes: _shownIncomes,
-          filterNote: notes.isEmpty ? '' : 'فیلتر: ${notes.join('؛ ')}',
+          filterNote: _filterNote,
           printedBy: user.fullName);
     } catch (e) {
       if (mounted) showSnack(context, 'خطا در تهیه گزارش: $e', error: true);
@@ -299,6 +305,14 @@ class _ProjectDetailsScreenState extends State<ProjectDetailsScreen> {
           onPressed: () => _print(s, user),
           icon: const Icon(Icons.print_outlined),
           label: const Text('پرینت / خروجی چاپی'),
+        ),
+        ExcelButton(
+          fileName: 'پروژه ${s.name}',
+          build: () => ExcelExport.project(s,
+              expenses: _shownExpenses,
+              incomes: _shownIncomes,
+              filterNote: _filterNote,
+              printedBy: user.fullName),
         ),
       ],
     );
