@@ -47,7 +47,20 @@ jobs:
             }
           }
 
-      - run: flutter build windows --release
+      # The printing plugin downloads pdfium with a CMake helper written for old CMake
+      # versions; newer CMake on the runners refuses it without this policy floor.
+      # One retry (verbose) covers a temporary download failure and shows the real error.
+      - name: Build Windows
+        shell: pwsh
+        env:
+          CMAKE_POLICY_VERSION_MINIMUM: '3.5'
+        run: |
+          flutter build windows --release
+          if ($LASTEXITCODE -ne 0) {
+            Write-Host "::warning::First build attempt failed; retrying once with verbose output"
+            flutter build windows --release -v
+            exit $LASTEXITCODE
+          }
 
       # The in-app updater compares this number with the one in the update folder.
       - name: Stamp build number
